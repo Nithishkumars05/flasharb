@@ -1,0 +1,16 @@
+FlashArb v10: crash mode
+========================
+New: bot/crash_mode.py, crash_mode_test.py.  Changed: bot/liquidator_v2.py, alert_mailer.py.
+
+Normal days: limits unchanged (Rs 1,600/day loss budget, pause after 15 losses in a row, 0.002 ETH wallet floor).
+Crash mode ON when ETH falls 5%+ within 30 min; stays on 2 h (extended while ETH keeps falling):
+  - daily loss budget Rs 5,000 (so fuel and the overall stop are the real limits: up to ~100% of the fuel)
+  - wallet floor 0.0005 ETH
+  - early stop: 15 tries in the crash with no win -> crash mode off, normal limits back
+  - after at least one win: up to 30 losses in a row allowed
+  - the overall stop (-Rs 1,700 net) never changes
+You get an email when crash mode switches on or off. Status line shows "crash mode off / ON".
+Optional .env settings: V2_CRASH_MODE (1/0), V2_CRASH_DROP_PCT, V2_CRASH_WINDOW_MIN, V2_CRASH_HOLD_MIN,
+V2_CRASH_DAY_BUDGET_INR, V2_CRASH_EARLY_STOP, V2_CRASH_MAX_STREAK, V2_CRASH_WALLET_FLOOR_ETH.
+
+Rollback: cp ~/flasharb_backup_v98/liquidator_v2.py ~/flasharb/bot/ && cp ~/flasharb_backup_v98/alert_mailer.py ~/flasharb/ && sudo systemctl restart flasharb

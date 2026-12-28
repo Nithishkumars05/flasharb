@@ -1,0 +1,39 @@
+FLASHARB v9 "FAST GATE" - laptop test, then swap into the server
+================================================================
+What changed (v9): 1) on every pushed price the bot now estimates every exposed loan's new health IN MEMORY (~3-5 ms)
+and only does a tiny confirm read for loans at/below the line, then plans. The old full re-check still runs
+alongside as a safety net. Nothing is ever sent on an estimate alone. Contract unchanged (no redeploy).
+2) sending: no extra network wait for the block number, and each transaction also goes to your QuickNode.
+3) junk-loan cooldown + parking (same as v8.9c).
+Files: bot/fast_gate.py (new), bot/liquidator_v2.py, bot/morpho_side.py (small hooks), gate_selftest.py.
+Turn off any time without code: add V2_GATE=0 to .env and restart.
+
+ALL LAPTOP STEPS: second terminal (your laptop prompt). The live server bot is NOT touched.
+
+1) UNPACK (10 s)
+   cd ~/flasharb-bsc && tar -czf backup_v88_laptop.tgz bot/liquidator_v2.py bot/morpho_side.py
+   tar -xzf /mnt/d/Downloads/flasharb_v9_gate.tgz -C ~/flasharb-bsc
+   source .venv/bin/activate
+
+2) OFFLINE SELF-TEST (~2 s)
+   python gate_selftest.py            -> must end with: SELFTEST PASS
+
+3) LIVE SHADOW TEST ON THE LAPTOP (15 min; sends nothing). Uses QuickNode + public nodes, NOT Alchemy,
+   so the live server bot keeps Alchemy to itself. Put your full QuickNode https URL in QN:
+   QN="https://xxxx.base-mainnet.quiknode.pro/yyyy/"
+   BASE_FAST_RPC=$QN BASE_WS_URL=${QN/https:/wss:} BASE_READ_RPCS=https://base-rpc.publicnode.com,https://mainnet.base.org \
+   V2_GATE_AUDIT=1 V2_RACE_HF=1.03 timeout 900 python -u -m bot.liquidator_v2 --mode shadow
+   GOOD:
+    - "fast gate: on | ... feed answers loaded, ... feeds mapped to Aave assets, ... Morpho markets mapped" (all > 0)
+    - status lines end with "gate N runs, decides in X ms ... est error median Y% / 95th Z%"
+      want: X under ~10 ms, Y under ~0.3 %, runs growing, no Traceback.
+   It stops by itself after 15 min (or Ctrl+C). Copy the startup lines + last 3 status lines for review.
+
+4) SWAP INTO THE SERVER (1 min, ~30 s offline). Not between 12:15 and 12:45 am (Fed).
+   ssh flasharb-us "cd ~/flasharb && tar -czf backup_v88.tgz bot/liquidator_v2.py bot/morpho_side.py"
+   scp bot/fast_gate.py bot/liquidator_v2.py bot/morpho_side.py flasharb-us:~/flasharb/bot/
+   ssh flasharb-us "sudo systemctl restart flasharb"
+   ssh flasharb-us "journalctl -u flasharb -n 15 --no-pager"     -> "mode live" + "fast gate: on" + status lines
+
+5) ROLLBACK if anything looks wrong (30 s):
+   ssh flasharb-us "cd ~/flasharb && tar -xzf backup_v88.tgz && rm -f bot/fast_gate.py && sudo systemctl restart flasharb"

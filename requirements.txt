@@ -1,0 +1,6 @@
+web3>=7.6,<8
+eth-abi>=5.1
+eth-account>=0.13
+aiohttp>=3.10
+python-dotenv>=1.0
+pandas>=2.2

@@ -1,0 +1,9 @@
+[Unit]
+Description=FlashArb - refresh the loan snapshot used by the shadow bidder
+
+[Service]
+Type=oneshot
+WorkingDirectory=/root/flasharb
+ExecStart=/root/flasharb/.venv/bin/python -u stress_test.py --snapshot
+Nice=19
+MemoryMax=450M

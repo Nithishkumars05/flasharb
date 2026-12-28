@@ -1,0 +1,30 @@
+# --- secrets: never commit ---
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+keystore/
+
+# --- data, logs, caches (large and/or contain wallet activity) ---
+logs/
+gate-base-24h/
+gate-*/
+cache/
+out/
+broadcast/
+*.jsonl
+*.csv
+audit_pack_*
+backup*/
+*.tar
+*.tgz
+*.zip
+
+# --- tooling ---
+lib/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.vscode/

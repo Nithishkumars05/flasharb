@@ -1,0 +1,25 @@
+# /etc/systemd/system/flasharb-shadow.service  — 24 h shadow run
+[Unit]
+Description=FlashArb BSC scanner (shadow)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+User=bot
+WorkingDirectory=/home/bot/flasharb-bsc
+ExecStart=/home/bot/flasharb-bsc/.venv/bin/python -m bot.scanner --mode shadow --hours 24
+Restart=no
+RestartSec=15
+# Exit code 42 = kill switch / gas-bank breaker fired: stay stopped until a human checks.
+RestartPreventExitStatus=42
+Environment=PYTHONUNBUFFERED=1
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/bot/flasharb-bsc/logs
+
+[Install]
+WantedBy=multi-user.target
